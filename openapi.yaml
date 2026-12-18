@@ -1,0 +1,26 @@
+openapi: 3.0.0
+info:
+  title: service-template
+  version: 1.0.0
+  description: Description du service
+tags:
+  - name: health
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+        "503":
+          description: Base de données injoignable
+    head:
+      operationId: headHealth
+      tags: [health]
+      summary: Health check (HEAD)
+      responses:
+        "200":
+          description: OK

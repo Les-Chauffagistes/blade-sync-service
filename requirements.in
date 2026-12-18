@@ -1,0 +1,6 @@
+chauff-cmn==0.4.32
+fastapi==0.143.0
+uvicorn==0.54.0
+prisma==0.15.0
+pydantic
+pydantic_settings
