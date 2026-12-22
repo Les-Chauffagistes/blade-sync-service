@@ -1,10 +1,11 @@
 openapi: 3.0.0
 info:
-  title: service-template
+  title: Blade sync service
   version: 1.0.0
-  description: Description du service
+  description: API du service de synchronisation Blade
 tags:
   - name: health
+  - name: devices
 
 paths:
   /health:
@@ -24,3 +25,152 @@ paths:
       responses:
         "200":
           description: OK
+  /v1/devices:
+    get:
+      operationId: getDevices
+      tags: [devices]
+      summary: État de synchronisation complet du compte (pierres tombales comprises)
+      security:
+        - authorization: []
+      responses:
+        "200":
+          description: État complet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncState"
+        "401":
+          description: Non authentifié
+        "429":
+          description: Trop de requêtes
+    post:
+      operationId: postDevices
+      tags: [devices]
+      summary: Fusionne l'état envoyé (complet ou partiel) avec l'état stocké et renvoie l'état fusionné
+      description: |
+        Fusion élément par élément (spec de synchronisation, §5), commutative, associative et idempotente.
+        Un élément absent du corps n'est jamais supprimé. Un POST rejeté ne modifie rien.
+      security:
+        - authorization: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncState"
+      responses:
+        "200":
+          description: État fusionné et complet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncState"
+        "400":
+          description: Corps invalide ou limite par compte dépassée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifié
+        "413":
+          description: Corps de plus de 1 Mio
+        "429":
+          description: Trop de requêtes
+
+components:
+  securitySchemes:
+    authorization:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: JWT d'accès de la plateforme, brut (sans `Bearer `, toléré s'il est présent).
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    SyncState:
+      type: object
+      required: [devices]
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncDevice"
+    SyncDevice:
+      type: object
+      required: [mac, os, name, updatedAt]
+      properties:
+        mac:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Identifiant du mineur (MAC, SN-..., HW-...). Normalisé en majuscules.
+        os:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Opaque, conservé tel quel.
+        name:
+          type: string
+          maxLength: 255
+        updatedAt:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Dernière modification de l'identité (os, name), en millisecondes depuis l'epoch.
+        deletedAt:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Pierre tombale.
+        ip:
+          type: string
+          maxLength: 255
+        baseUrl:
+          type: string
+          pattern: "^https://"
+        addressUpdatedAt:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        presets:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/SyncPreset"
+    SyncPreset:
+      type: object
+      required: [id, name, updatedAt]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          maxLength: 255
+        frequency:
+          type: integer
+        voltage:
+          type: integer
+        fanSpeed:
+          type: integer
+        targetTemp:
+          type: integer
+        fanMode:
+          type: string
+          enum: [AUTO, MANUAL]
+          default: AUTO
+        updatedAt:
+          type: integer
+          format: int64
+          minimum: 0
+        deletedAt:
+          type: integer
+          format: int64
+          minimum: 0

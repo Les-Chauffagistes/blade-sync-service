@@ -1,0 +1,1216 @@
+{
+  "_comment": "Vecteurs de test partagés de la fusion de synchronisation (voir docs/sync/spec.md). Pour chaque cas : fusion(a, b) ET fusion(b, a) doivent donner exactement 'expected' (mineurs triés par MAC, presets triés par id). Les champs omis valent leurs défauts : deletedAt/ip/baseUrl absents, addressUpdatedAt 0, presets [], fanMode AUTO.",
+  "vectors": [
+    {
+      "id": "empty",
+      "description": "Deux états vides donnent un état vide.",
+      "a": {
+        "devices": []
+      },
+      "b": {
+        "devices": []
+      },
+      "expected": {
+        "devices": []
+      }
+    },
+    {
+      "id": "union",
+      "description": "Les mineurs des deux côtés sont réunis, triés par MAC.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:02",
+            "os": "AxeOS",
+            "name": "Garage",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          },
+          {
+            "mac": "AA:02",
+            "os": "AxeOS",
+            "name": "Garage",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "identity-lww",
+      "description": "Le dernier écrit gagne sur l'identité.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Vieux",
+            "updatedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Nouveau",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Nouveau",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "mac-case",
+      "description": "La MAC est comparée sans tenir compte de la casse et ressort en majuscules.",
+      "a": {
+        "devices": [
+          {
+            "mac": "aa:bb:01",
+            "os": "AxeOS",
+            "name": "Ancien",
+            "updatedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:BB:01",
+            "os": "AxeOS",
+            "name": "Recent",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:BB:01",
+            "os": "AxeOS",
+            "name": "Recent",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "delete-newer",
+      "description": "Une suppression plus récente l'emporte et reste en pierre tombale.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "delete-not-resurrected",
+      "description": "Un appareil qui n'a pas vu la suppression ne la fait pas revenir.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Ancien",
+            "updatedAt": 3,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Ancien",
+            "updatedAt": 3,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Ancien",
+            "updatedAt": 3,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "recreate-after-delete",
+      "description": "Un mineur recréé après sa suppression (version plus récente, deletedAt nul) revient.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Reajoute",
+            "updatedAt": 20,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Reajoute",
+            "updatedAt": 20,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "delete-tie",
+      "description": "À version égale, la suppression l'emporte.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "tie-content",
+      "description": "À version égale et même état, le contenu le plus grand gagne (nom, ordre des unités UTF-16).",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Alpha",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Beta",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Beta",
+            "updatedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "tie-deleted-fields",
+      "description": "Deux suppressions de même version : le updatedAt le plus grand départage.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 3,
+            "deletedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "address-independent",
+      "description": "Une mise à jour d'adresse plus récente n'écrase pas un renommage plus récent de l'identité.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Renomme",
+            "updatedAt": 20,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.99",
+            "addressUpdatedAt": 30,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Renomme",
+            "updatedAt": 20,
+            "ip": "192.168.1.99",
+            "addressUpdatedAt": 30,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "address-url-with-ip",
+      "description": "L'IP et l'URL voyagent ensemble : celle de l'adresse la plus récente.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "s19.example.org",
+            "baseUrl": "https://s19.example.org",
+            "addressUpdatedAt": 9,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "s19.example.org",
+            "baseUrl": "https://s19.example.org",
+            "addressUpdatedAt": 9,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "address-url-cleared",
+      "description": "Une adresse locale plus récente efface l'URL.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "s19.example.org",
+            "baseUrl": "https://s19.example.org",
+            "addressUpdatedAt": 9,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 12,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 12,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "address-tie",
+      "description": "Adresses de même horodatage : champ par champ, absent < présent, puis ordre des unités UTF-16.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "10.0.0.1",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "10.0.0.2",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "10.0.0.2",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "address-tie-null",
+      "description": "Adresses de même horodatage : une adresse absente perd contre une adresse présente.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "10.0.0.1",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "10.0.0.1",
+            "addressUpdatedAt": 5,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-os",
+      "description": "Un OS inconnu est conservé tel quel (chaîne opaque).",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "FutureMiner",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": []
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "FutureMiner",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "presets-by-id",
+      "description": "Les presets se fusionnent par id, triés par id ; chacun suit le dernier écrit gagne.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              },
+              {
+                "id": "p2",
+                "name": "Boost",
+                "frequency": 600,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p2",
+                "name": "Boost+",
+                "frequency": 650,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 20
+              },
+              {
+                "id": "p3",
+                "name": "Nuit",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              },
+              {
+                "id": "p2",
+                "name": "Boost+",
+                "frequency": 650,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 20
+              },
+              {
+                "id": "p3",
+                "name": "Nuit",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "preset-rename",
+      "description": "Renommer un preset ne le duplique pas.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Economie",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Economie",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "preset-tombstone",
+      "description": "Un preset supprimé ne revient pas.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5,
+                "deletedAt": 9
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 5,
+                "deletedAt": 9
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "preset-whole-version",
+      "description": "Tous les champs d'un preset viennent de la même version, jamais mélangés.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "A",
+                "frequency": 500,
+                "voltage": 1100,
+                "fanMode": "MANUAL",
+                "fanSpeed": 70,
+                "updatedAt": 5
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "B",
+                "frequency": 600,
+                "voltage": 1200,
+                "fanMode": "AUTO",
+                "targetTemp": 60,
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "B",
+                "frequency": 600,
+                "voltage": 1200,
+                "fanMode": "AUTO",
+                "targetTemp": 60,
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "preset-tie",
+      "description": "Presets de même version : champ par champ (nom, fréquence, tension, AUTO < MANUAL, vitesse, température ; absent < présent).",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              },
+              {
+                "id": "p2",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              },
+              {
+                "id": "p3",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              },
+              {
+                "id": "p2",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "MANUAL",
+                "updatedAt": 9
+              },
+              {
+                "id": "p3",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "targetTemp": 60,
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 10,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 9
+              },
+              {
+                "id": "p2",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "MANUAL",
+                "updatedAt": 9
+              },
+              {
+                "id": "p3",
+                "name": "Eco",
+                "frequency": 500,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "targetTemp": 60,
+                "updatedAt": 9
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "presets-of-deleted-device",
+      "description": "Les presets d'un mineur supprimé sont conservés.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "Salon",
+            "updatedAt": 5,
+            "deletedAt": 9,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": [
+              {
+                "id": "p1",
+                "name": "Eco",
+                "frequency": 490,
+                "voltage": 1150,
+                "fanMode": "AUTO",
+                "updatedAt": 10
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicates-in-one-side",
+      "description": "Un même mineur en double d'un côté est d'abord fusionné avec lui-même.",
+      "a": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "A",
+            "updatedAt": 5,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          },
+          {
+            "mac": "aa:01",
+            "os": "AxeOS",
+            "name": "B",
+            "updatedAt": 7,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      },
+      "b": {
+        "devices": []
+      },
+      "expected": {
+        "devices": [
+          {
+            "mac": "AA:01",
+            "os": "AxeOS",
+            "name": "B",
+            "updatedAt": 7,
+            "ip": "192.168.1.10",
+            "addressUpdatedAt": 10,
+            "presets": []
+          }
+        ]
+      }
+    }
+  ]
+}

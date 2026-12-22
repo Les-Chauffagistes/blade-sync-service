@@ -12,6 +12,7 @@ services:
       DB_NAME: service
     secrets:
       - db_password
+      - jwt_secret
     depends_on:
       db:
         condition: service_healthy
@@ -36,6 +37,8 @@ secrets:
     environment: PIP_EXTRA_INDEX_URL
   db_password:
     file: ./dev/db_password
+  jwt_secret:
+    file: ./dev/jwt_secret
 
 volumes:
   pgdata:

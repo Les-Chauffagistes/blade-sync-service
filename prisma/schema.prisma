@@ -8,3 +8,14 @@ generator client {
   interface            = "asyncio"
   recursive_type_depth = 5
 }
+
+/// État de synchronisation d'un compte (liste des mineurs, presets, pierres tombales), en JSON.
+/// `version` sert à l'écriture conditionnelle (verrou optimiste) : voir app/sync/store.py.
+model SyncAccount {
+  userId    String   @id @map("user_id")
+  state     Json
+  version   Int      @default(1)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("sync_accounts")
+}

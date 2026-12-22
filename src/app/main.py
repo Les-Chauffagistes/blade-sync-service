@@ -11,13 +11,12 @@ from prisma import Prisma
 
 from app import apis
 from app.container import Container, set_container
+from app.errors import BodyLimitMiddleware, install_error_handlers
 from app.exceptions import NotFoundError
+from app.sync.store import PrismaSyncStore
 from settings import settings
 
-# À remplacer par le nom du service (identique au service-name de .github/workflows/build.yml)
-SERVICE_NAME = "service-template"
-
-# intercept_stdlib : le code (et uvicorn...) logge via la stdlib, redirigée vers le JSON de chauff-cmn
+SERVICE_NAME = "blade-sync-service"
 configure(service=SERVICE_NAME, level=settings.log_level, intercept_stdlib=True)
 setup_tracing(SERVICE_NAME)
 
@@ -26,7 +25,7 @@ setup_tracing(SERVICE_NAME)
 async def lifespan(_: FastAPI):
     db = Prisma()
     await db.connect()
-    set_container(Container(db=db))
+    set_container(Container(db=db, sync_store=PrismaSyncStore(db)))
     try:
         yield
     finally:
@@ -37,14 +36,16 @@ async def lifespan(_: FastAPI):
 
 # Le titre, la description et la version viennent de openapi.yaml (à garder synchronisés)
 app = FastAPI(
-    title="service-template",
-    description="Description du service",
+    title="Blade sync service",
+    description="API du service de synchronisation Blade",
     version="1.0.0",
     lifespan=lifespan,
 )
 
 # /health (healthcheck Docker) n'est ni loggué ni tracé.
 app.add_middleware(RequestLoggingMiddleware, exclude_paths=["/health"])
+app.add_middleware(BodyLimitMiddleware)
+install_error_handlers(app)
 
 
 @app.exception_handler(NotFoundError)

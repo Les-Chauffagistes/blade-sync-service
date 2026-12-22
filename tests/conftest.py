@@ -8,6 +8,7 @@ import pytest
 # settings.py exige cette variable à l'import; les tests unitaires ne s'y connectent pas
 # (les tests d'intégration ont leur conteneur Postgres)
 os.environ.setdefault("DATABASE_URL", "postgresql://unused")
+os.environ.setdefault("JWT_SECRET", "test-secret")
 
 ROOT = Path(__file__).resolve().parent.parent
 

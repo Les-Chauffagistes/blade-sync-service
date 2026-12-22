@@ -18,6 +18,8 @@ print(f"postgresql://{q(user)}:{q(password)}@{host}:5432/{q(name)}")
 export DATABASE_URL
 unset DB_PASSWORD
 
+JWT_SECRET=$(cat /run/secrets/jwt_secret)
+export JWT_SECRET
 # Autres secrets du service : API_KEY=$(cat /run/secrets/api_key); export API_KEY
 
 # Prisma pose lui-même un verrou consultatif : plusieurs réplicas qui démarrent ensemble s'attendent.
