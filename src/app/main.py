@@ -13,6 +13,7 @@ from app import apis
 from app.container import Container, set_container
 from app.errors import BodyLimitMiddleware, install_error_handlers
 from app.exceptions import NotFoundError
+from app.sync.deletion import build_deletion_consumer
 from app.sync.store import PrismaSyncStore
 from settings import settings
 
@@ -25,10 +26,16 @@ setup_tracing(SERVICE_NAME)
 async def lifespan(_: FastAPI):
     db = Prisma()
     await db.connect()
-    set_container(Container(db=db, sync_store=PrismaSyncStore(db)))
+    store = PrismaSyncStore(db)
+    set_container(Container(db=db, sync_store=store))
+    deletions = build_deletion_consumer(store)
+    if deletions:
+        deletions.start()
     try:
         yield
     finally:
+        if deletions:
+            await deletions.stop()
         set_container(None)
         await db.disconnect()
         shutdown_tracing()

@@ -748,6 +748,11 @@ components:
           type: string
           format: date-time
           example: 2026-10-21T12:20:51.262066+00:00
+        closed_below:
+          type: integer
+          nullable: true
+          example: 972480
+          description: All shares submitted for a block height lower than this value are already submitted or are stale
       required:
         - type
         - watermark
@@ -780,3 +785,43 @@ components:
         - workername
         - bestdiff
         - previous_bestdiff
+
+    PendingDeletion:
+      type: object
+      description: Compte dont la suppression attend encore la confirmation du service appelant.
+      properties:
+        user_id:
+          type: string
+          description: Identifiant du compte auth (entier 64 bits transmis en texte).
+          example: "42"
+        requested_at:
+          type: string
+          format: date-time
+      required:
+        - user_id
+        - requested_at
+
+    PendingDeletions:
+      type: object
+      description: Réponse de GET /internal/deletions/pending (auth-service).
+      properties:
+        deletions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PendingDeletion"
+      required:
+        - deletions
+
+    DeletionAck:
+      type: object
+      description: Corps de POST /internal/deletions/{user_id}/ack (auth-service).
+      properties:
+        status:
+          type: string
+          enum: [done, blocked]
+        reason:
+          type: string
+          maxLength: 500
+          description: Obligatoire si status vaut blocked.
+      required:
+        - status

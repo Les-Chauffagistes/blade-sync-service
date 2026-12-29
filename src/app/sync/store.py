@@ -20,6 +20,10 @@ class SyncStore(Protocol):
         """Applique `fn(état normalisé) -> nouvel état` de façon atomique et renvoie l'état enregistré."""
         ...
 
+    async def delete(self, user_id: str) -> None:
+        """Efface tout ce qui appartient au compte. Sans effet s'il n'a rien."""
+        ...
+
 
 class ConflictError(Exception):
     """Écritures concurrentes : `MAX_ATTEMPTS` reprises n'ont pas suffi."""
@@ -32,6 +36,9 @@ class PrismaSyncStore:
     async def get(self, user_id: str) -> dict:
         row = await self._table.find_unique(where={"userId": user_id})
         return parse_state(row.state) if row else EMPTY
+
+    async def delete(self, user_id: str) -> None:
+        await self._table.delete_many(where={"userId": user_id})
 
     async def update(self, user_id: str, fn: Callable[[dict], dict]) -> dict:
         for _ in range(MAX_ATTEMPTS):
